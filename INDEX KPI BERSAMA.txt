@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arjuna Plastik - Dashboard KPI Produksi</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 50%, #f1f5f9 100%);
+      color: #1e293b;
+    }
+
+    .kpi-card {
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+      transition: all 0.25s ease-in-out;
+    }
+
+    .kpi-card:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.15);
+      border-color: #cbd5e1;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body class="antialiased min-h-screen pb-12">
+
+  <!-- Header Banner -->
+  <header class="bg-gradient-to-r from-blue-800 via-indigo-700 to-blue-900 text-white shadow-md sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap justify-between items-center gap-4">
+      
+      <!-- LOGO DAN JUDUL PERUSAHAAN -->
+      <div class="flex items-center space-x-3.5">
+        <div class="flex items-center justify-center pr-2">
+          <img id="logo-arjuna" alt="Logo Arjuna Plastik" class="h-16 sm:h-20 w-auto object-contain drop-shadow-md" src="https://i.postimg.cc/MThpRdxX/LOGO-ARJUNA.jpg">
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <span class="text-xs font-bold text-blue-200 tracking-wider uppercase">ARJUNA PLASTIK</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-400/20 text-emerald-200 border border-emerald-300/30">
+              <span class="w-1.5 h-1.5 mr-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Live System
+            </span>
+          </div>
+          <h1 class="text-lg font-bold text-white tracking-tight">DASHBOARD SISTEM</h1>
+        </div>
+      </div>
+
+      <!-- TOMBOL REFRESH DATA -->
+      <div class="flex items-center gap-2">
+        <button onclick="loadData()" class="bg-white/10 hover:bg-white/20 text-white border border-white/20 text-xs font-semibold px-4 py-2.5 rounded-xl transition-all flex items-center shadow-sm cursor-pointer">
+          <i class="fa-solid fa-rotate-right mr-2" id="reload-icon"></i> Refresh Data
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- TAB MENU NAVIGATION -->
+  <nav class="bg-white border-b border-slate-200 shadow-sm sticky top-[72px] sm:top-[88px] z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex space-x-8">
+        <!-- Tab 1: Production -->
+        <button onclick="switchMenu('production')" id="tab-production" class="py-3.5 border-b-2 border-blue-600 text-blue-700 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">
+          <i class="fa-solid fa-industry mr-1.5"></i> Production Performance
+        </button>
+        <!-- Tab 2: Company -->
+        <button onclick="switchMenu('company')" id="tab-company" class="py-3.5 border-b-2 border-transparent text-slate-500 hover:text-slate-700 font-bold text-xs uppercase tracking-wider transition-colors cursor-pointer">
+          <i class="fa-solid fa-chart-line mr-1.5"></i> Company Performance
+        </button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- LOADING SPINNER UTAMA -->
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+    <div id="loading-spinner" class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-2xl flex items-center shadow-sm hidden">
+      <svg class="animate-spin h-5 w-5 text-blue-600 mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+      <span class="text-xs font-semibold">Memuat data terbaru Arjuna Plastik... Mohon tunggu.</span>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- KONTEN 1: PRODUCTION PERFORMANCE (DEFAULT) -->
+  <!-- ========================================== -->
+  <main id="content-production" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6 block">
+    
+    <!-- FILTER SECTION -->
+    <section class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+      <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+        <h2 class="font-bold text-slate-700 flex items-center text-xs tracking-wider uppercase">
+          <i class="fa-solid fa-sliders mr-2 text-blue-600"></i> FILTER DATA PRODUKSI
+        </h2>
+        <button onclick="resetFilters()" class="text-xs text-blue-600 hover:text-blue-800 font-medium flex items-center transition-colors cursor-pointer">
+          <i class="fa-solid fa-rotate-left mr-1.5"></i> Reset Filter
+        </button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Dari Tanggal</label>
+          <input type="date" id="filter-dari-tanggal" onchange="applyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Sampai Tanggal</label>
+          <input type="date" id="filter-sampai-tanggal" onchange="applyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Pilih Bulan</label>
+          <select id="filter-bulan" onchange="applyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Semua Bulan --</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-semibold text-slate-500 mb-1.5">Nama Operator</label>
+          <select id="filter-operator" onchange="applyFilters()" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">-- Semua Operator --</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI METRIC CARDS -->
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="kpi-card p-4 rounded-2xl relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase">QUALITY RATE</span>
+          <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl"><i class="fa-solid fa-award text-sm"></i></div>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpi-quality-rate" class="text-2xl font-extrabold text-slate-800">0%</div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Rata-rata mutu terfilter</p>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-emerald-500"></div>
+      </div>
+
+      <div class="kpi-card p-4 rounded-2xl relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase">PRODUKTIFITAS MESIN</span>
+          <div class="p-2 bg-cyan-50 text-cyan-600 rounded-xl"><i class="fa-solid fa-gears text-sm"></i></div>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpi-produktifitas-mesin" class="text-2xl font-extrabold text-slate-800">0%</div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Performa efisiensi mesin</p>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-cyan-500"></div>
+      </div>
+
+      <div class="kpi-card p-4 rounded-2xl relative overflow-hidden">
+        <div class="flex items-center justify-between">
+          <span class="text-[10px] font-bold text-slate-500 tracking-wider uppercase">RATA RATA PRODUKSI</span>
+          <div class="p-2 bg-amber-50 text-amber-600 rounded-xl"><i class="fa-solid fa-chart-line text-sm"></i></div>
+        </div>
+        <div class="mt-2.5">
+          <div id="kpi-rata-produksi" class="text-2xl font-extrabold text-slate-800">0%</div>
+          <p class="text-[10px] text-slate-400 mt-0.5">Rata-rata Capaian Presentasi</p>
+        </div>
+        <div class="absolute bottom-0 left-0 right-0 h-1 bg-amber-500"></div>
+      </div>
+    </section>
+
+    <!-- SECTION DIAGRAM PERFORMA OPERATOR & KETERANGAN -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+          <div>
+            <h3 class="font-bold text-slate-700 text-xs tracking-wider uppercase flex items-center">
+              <i class="fa-solid fa-users-gear mr-2 text-blue-600"></i> Performa Operator (Pencapaian KPI Target)
+            </h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Frekuensi pengerjaan High Target, Standar, & Low Target</p>
+          </div>
+        </div>
+        <div class="relative h-72">
+          <canvas id="chartOperatorKPI"></canvas>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between mb-2 pb-2 border-b border-slate-100">
+            <h3 class="font-bold text-slate-700 text-xs tracking-wider uppercase flex items-center">
+              <i class="fa-solid fa-chart-pie mr-2 text-emerald-600"></i> Keterangan Produksi
+            </h3>
+          </div>
+          <p class="text-[11px] text-slate-400 mb-3">Distribusi status target terfilter</p>
+          <div class="relative h-52 flex items-center justify-center">
+            <canvas id="chartKeteranganDonut"></canvas>
+          </div>
+        </div>
+        <div class="mt-3 pt-2 border-t border-slate-100 flex justify-between items-center text-xs text-slate-500">
+          <span>Total Hasil Terfilter:</span>
+          <span id="total-filtered-count" class="font-bold text-slate-800">0</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- KONTEN 2: COMPANY PERFORMANCE              -->
+  <!-- ========================================== -->
+  <main id="content-company" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6 space-y-6 hidden">
+    
+    <!-- KPI METRICS COMPANY -->
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <div class="kpi-card p-5 rounded-2xl relative overflow-hidden border-l-4 border-l-blue-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">TARGET</span>
+          <div class="p-2 bg-blue-50 text-blue-600 rounded-xl"><i class="fa-solid fa-bullseye"></i></div>
+        </div>
+        <div class="mt-3">
+          <div id="comp-kpi-target" class="text-3xl font-extrabold text-slate-800">Rp 0</div>
+          <p class="text-[11px] text-slate-400 mt-1">Target Keseluruhan Perusahaan</p>
+        </div>
+      </div>
+      <div class="kpi-card p-5 rounded-2xl relative overflow-hidden border-l-4 border-l-emerald-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">REALISASI</span>
+          <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl"><i class="fa-solid fa-money-bill-trend-up"></i></div>
+        </div>
+        <div class="mt-3">
+          <div id="comp-kpi-realisasi" class="text-3xl font-extrabold text-emerald-600">0%</div>
+          <p class="text-[11px] text-slate-400 mt-1">Persentase Capaian Target</p>
+        </div>
+      </div>
+      <div class="kpi-card p-5 rounded-2xl relative overflow-hidden border-l-4 border-l-amber-500">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-slate-500 tracking-wider uppercase">RATA-RATA HARIAN SALES</span>
+          <div class="p-2 bg-amber-50 text-amber-600 rounded-xl"><i class="fa-solid fa-bolt"></i></div>
+        </div>
+        <div class="mt-3">
+          <div id="comp-kpi-harian" class="text-3xl font-extrabold text-slate-800">0%</div>
+          <p class="text-[11px] text-slate-400 mt-1">Global Average Daily Performance</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHARTS COMPANY -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-2">
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+          <h3 class="font-bold text-slate-700 text-xs tracking-wider uppercase flex items-center">
+            <i class="fa-solid fa-chart-line mr-2 text-blue-600"></i> RATA RATA HARIAN SALES
+          </h3>
+        </div>
+        <div class="relative h-72">
+          <canvas id="chartCompanySales"></canvas>
+        </div>
+      </div>
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-100">
+          <h3 class="font-bold text-slate-700 text-xs tracking-wider uppercase flex items-center">
+            <i class="fa-solid fa-chart-column mr-2 text-emerald-600"></i> Purchase & Persentase Harian
+          </h3>
+        </div>
+        <div class="relative h-72">
+          <canvas id="chartCompanyRates"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- JAVASCRIPT LOGIC -->
+  <script>
+    Chart.defaults.color = '#64748b';
+    Chart.defaults.borderColor = '#f1f5f9';
+
+    // Variabel Global
+    let rawDataset = [];
+    let filteredDataset = [];
+    let chartOperatorKPIInstance = null;
+    let chartKeteranganDonutInstance = null;
+    let chartCompanySalesInstance = null;
+    let chartCompanyRatesInstance = null;
+
+    window.onload = function() {
+      loadData();
+    };
+
+    function loadData() {
+      const spinner = document.getElementById('loading-spinner');
+      const reloadIcon = document.getElementById('reload-icon');
+      if (spinner) spinner.classList.remove('hidden');
+      if (reloadIcon) reloadIcon.classList.add('fa-spin');
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(onDataLoaded)
+          .withFailureHandler(onError)
+          .getDashboardData();
+      } else {
+        setTimeout(() => { onDataLoaded(getSampleData()); }, 500);
+      }
+    }
+
+    function onDataLoaded(response) {
+      const spinner = document.getElementById('loading-spinner');
+      const reloadIcon = document.getElementById('reload-icon');
+      if (spinner) spinner.classList.add('hidden');
+      if (reloadIcon) reloadIcon.classList.remove('fa-spin');
+
+      if (!response || response.status === 'error') {
+        alert('Gagal mengambil data: ' + (response ? response.message : 'Unknown error'));
+        return;
+      }
+
+      // Render Produksi
+      rawDataset = response.data || [];
+      populateFilterDropdowns(response.filterOptions);
+      applyFilters();
+
+      // Render Company
+      if (response.companyData) {
+        renderCompanyData(response.companyData);
+      }
+    }
+
+    function onError(err) {
+      const spinner = document.getElementById('loading-spinner');
+      const reloadIcon = document.getElementById('reload-icon');
+      if (spinner) spinner.classList.add('hidden');
+      if (reloadIcon) reloadIcon.classList.remove('fa-spin');
+      alert('Terjadi kesalahan koneksi: ' + err.toString());
+    }
+
+    // ==========================================
+    // LOGIKA TAB MENU (Navigasi)
+    // ==========================================
+    function switchMenu(menu) {
+      const tabProd = document.getElementById('tab-production');
+      const tabComp = document.getElementById('tab-company');
+      const contentProd = document.getElementById('content-production');
+      const contentComp = document.getElementById('content-company');
+
+      if (menu === 'production') {
+        if (contentProd) { contentProd.classList.remove('hidden'); contentProd.classList.add('block'); }
+        if (contentComp) { contentComp.classList.remove('block'); contentComp.classList.add('hidden'); }
+        if (tabProd) { tabProd.classList.add('border-blue-600', 'text-blue-700'); tabProd.classList.remove('border-transparent', 'text-slate-500'); }
+        if (tabComp) { tabComp.classList.remove('border-blue-600', 'text-blue-700'); tabComp.classList.add('border-transparent', 'text-slate-500'); }
+      } else if (menu === 'company') {
+        if (contentComp) { contentComp.classList.remove('hidden'); contentComp.classList.add('block'); }
+        if (contentProd) { contentProd.classList.remove('block'); contentProd.classList.add('hidden'); }
+        if (tabComp) { tabComp.classList.add('border-blue-600', 'text-blue-700'); tabComp.classList.remove('border-transparent', 'text-slate-500'); }
+        if (tabProd) { tabProd.classList.remove('border-blue-600', 'text-blue-700'); tabProd.classList.add('border-transparent', 'text-slate-500'); }
+      }
+    }
+
+    // ==========================================
+    // LOGIKA COMPANY PERFORMANCE
+    // ==========================================
+    function renderCompanyData(compData) {
+      const elTarget = document.getElementById('comp-kpi-target');
+      const elRealisasi = document.getElementById('comp-kpi-realisasi');
+      const elHarian = document.getElementById('comp-kpi-harian');
+
+      if (elTarget) elTarget.innerText = 'Rp ' + (compData.target || 0).toLocaleString('id-ID');
+      if (elRealisasi) elRealisasi.innerText = (compData.realisasi || 0) + '%';
+      
+      let latestDaily = 0;
+      if (compData.dailyAvg && compData.dailyAvg.length > 0) {
+        latestDaily = compData.dailyAvg[compData.dailyAvg.length - 1].value;
+      }
+      if (elHarian) elHarian.innerText = latestDaily.toString().replace('.', ',') + '%';
+
+      // Chart 1: Sales Line Chart
+      const canvasSales = document.getElementById('chartCompanySales');
+      if (canvasSales) {
+        if (chartCompanySalesInstance) chartCompanySalesInstance.destroy();
+        const ctxSales = canvasSales.getContext('2d');
+        chartCompanySalesInstance = new Chart(ctxSales, {
+          type: 'line',
+          data: {
+            labels: compData.sales.map(d => d.date),
+            datasets: [{
+              label: 'Rata-Rata Harian Sales',
+              data: compData.sales.map(d => d.value),
+              borderColor: '#2563eb', backgroundColor: 'rgba(37, 99, 235, 0.1)', borderWidth: 3,
+              tension: 0.3, fill: true, pointBackgroundColor: '#ffffff', pointBorderColor: '#2563eb', pointBorderWidth: 2
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } },
+            scales: { y: { beginAtZero: false, ticks: { callback: function(val) { return 'Rp ' + (val/1000000).toFixed(1) + ' Jt'; } } } }
+          }
+        });
+      }
+
+      // Chart 2: Persentase Harian Tunggal (Line Chart dengan Tolok Ukur 50%)
+      const canvasRates = document.getElementById('chartCompanyRates');
+      if (canvasRates) {
+        if (chartCompanyRatesInstance) chartCompanyRatesInstance.destroy();
+        const ctxRates = canvasRates.getContext('2d');
+        const labelsRates = compData.dailyAvg.map(d => d.date);
+
+        const targetLinePlugin = {
+          id: 'targetLine',
+          afterDraw: function(chart) {
+            const ctx = chart.ctx; const yAxis = chart.scales.y; const xAxis = chart.scales.x;
+            const yValue = yAxis.getPixelForValue(50); // Garis acuan di 50%
+            ctx.save(); ctx.beginPath(); ctx.moveTo(xAxis.left, yValue); ctx.lineTo(xAxis.right, yValue);
+            ctx.lineWidth = 2; ctx.strokeStyle = '#ef4444'; ctx.setLineDash([5, 5]); ctx.stroke();
+            ctx.fillStyle = '#ef4444'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('TOLOK UKUR 50%', xAxis.left + 5, yValue - 5); ctx.restore();
+          }
+        };
+
+        chartCompanyRatesInstance = new Chart(ctxRates, {
+          type: 'line',
+          data: {
+            labels: labelsRates,
+            datasets: [
+              {
+                label: 'Persentase Harian (%)',
+                data: compData.dailyAvg.map(d => d.value),
+                borderColor: '#f59e0b', // Warna garis kuning/oranye
+                backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                borderWidth: 3, tension: 0.3, fill: true,
+                pointBackgroundColor: '#ffffff', pointBorderColor: '#f59e0b', pointBorderWidth: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            plugins: { 
+              legend: { display: false }, 
+              tooltip: { callbacks: { label: function(context) { return context.dataset.label + ': ' + context.raw + '%'; } } } 
+            },
+            scales: { y: { beginAtZero: true, max: 100, ticks: { callback: function(value) { return value + '%'; } } } }
+          },
+          plugins: [targetLinePlugin]
+        });
+      }
+    }
+
+    // ==========================================
+    // LOGIKA PRODUCTION PERFORMANCE
+    // ==========================================
+    function populateFilterDropdowns(options) {
+      if (!options) return;
+      const selBulan = document.getElementById('filter-bulan');
+      const selOperator = document.getElementById('filter-operator');
+
+      if (selBulan) {
+        selBulan.innerHTML = '<option value="">-- Semua Bulan --</option>';
+        if(options.months) options.months.forEach(m => selBulan.innerHTML += `<option value="${m}">${m}</option>`);
+      }
+
+      if (selOperator) {
+        selOperator.innerHTML = '<option value="">-- Semua Operator --</option>';
+        if(options.operators) options.operators.forEach(o => selOperator.innerHTML += `<option value="${o}">${o}</option>`);
+      }
+    }
+
+    function applyFilters() {
+      const elDari = document.getElementById('filter-dari-tanggal');
+      const elSampai = document.getElementById('filter-sampai-tanggal');
+      const elBulan = document.getElementById('filter-bulan');
+      const elOperator = document.getElementById('filter-operator');
+
+      const valDari = elDari ? elDari.value : '';
+      const valSampai = elSampai ? elSampai.value : '';
+      const valBulan = elBulan ? elBulan.value : '';
+      const valOperator = elOperator ? elOperator.value : '';
+
+      filteredDataset = rawDataset.filter(item => {
+        if (valDari && item.tanggal && item.tanggal < valDari) return false;
+        if (valSampai && item.tanggal && item.tanggal > valSampai) return false;
+        if (valBulan && item.bulan !== valBulan) return false;
+        if (valOperator && item.operator !== valOperator) return false;
+        return true;
+      });
+
+      updateKPIs();
+      renderOperatorKPIChart();
+      renderKeteranganDonutChart();
+    }
+
+    function resetFilters() {
+      const elDari = document.getElementById('filter-dari-tanggal');
+      const elSampai = document.getElementById('filter-sampai-tanggal');
+      const elBulan = document.getElementById('filter-bulan');
+      const elOperator = document.getElementById('filter-operator');
+
+      if (elDari) elDari.value = '';
+      if (elSampai) elSampai.value = '';
+      if (elBulan) elBulan.value = '';
+      if (elOperator) elOperator.value = '';
+      
+      applyFilters();
+    }
+
+    function updateKPIs() {
+      const qRateList = filteredDataset.map(d => d.qualityRate).filter(v => v !== null && !isNaN(v));
+      const avgQRate = qRateList.length > 0 ? Math.round(qRateList.reduce((a, b) => a + b, 0) / qRateList.length) : 0;
+      
+      const elQRate = document.getElementById('kpi-quality-rate');
+      if (elQRate) elQRate.innerText = avgQRate + '%';
+
+      const prodMesinList = filteredDataset.map(d => d.produktifitasMesin).filter(v => v !== null && !isNaN(v));
+      const avgProdMesin = prodMesinList.length > 0 ? Math.round(prodMesinList.reduce((a, b) => a + b, 0) / prodMesinList.length) : 0;
+      
+      const elProdMesin = document.getElementById('kpi-produktifitas-mesin');
+      if (elProdMesin) elProdMesin.innerText = avgProdMesin + '%';
+
+      const presList = filteredDataset.map(d => d.presentasi).filter(v => v !== null && !isNaN(v));
+      const avgPresentasi = presList.length > 0 ? Math.round(presList.reduce((a, b) => a + b, 0) / presList.length) : 0;
+      
+      const elRataProd = document.getElementById('kpi-rata-produksi');
+      if (elRataProd) elRataProd.innerText = avgPresentasi + '%';
+
+      const elTotalCount = document.getElementById('total-filtered-count');
+      if (elTotalCount) elTotalCount.innerText = filteredDataset.length;
+    }
+
+    function renderOperatorKPIChart() {
+      const canvasOp = document.getElementById('chartOperatorKPI');
+      if (!canvasOp) return;
+
+      const opMap = {};
+      filteredDataset.forEach(item => {
+        const op = item.operator || 'Unknown';
+        if (op === '-' || op === 'LEADER') return;
+
+        if (!opMap[op]) opMap[op] = { high: 0, standar: 0, low: 0, total: 0 };
+        const ket = (item.keterangan || '').toLowerCase();
+        if (ket.includes('high')) opMap[op].high++;
+        else if (ket.includes('low')) opMap[op].low++;
+        else if (ket.includes('standar') || ket.includes('standard')) opMap[op].standar++;
+        opMap[op].total++;
+      });
+
+      const topOperators = Object.keys(opMap).sort((a, b) => opMap[b].total - opMap[a].total).slice(0, 8);
+      const highData = topOperators.map(o => opMap[o].high);
+      const standarData = topOperators.map(o => opMap[o].standar);
+      const lowData = topOperators.map(o => opMap[o].low);
+
+      const ctx = canvasOp.getContext('2d');
+      if (chartOperatorKPIInstance) chartOperatorKPIInstance.destroy();
+
+      chartOperatorKPIInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: topOperators,
+          datasets: [
+            { label: 'High Target', data: highData, backgroundColor: '#2563eb', borderRadius: 4 },
+            { label: 'Standar', data: standarData, backgroundColor: '#10b981', borderRadius: 4 },
+            { label: 'Low Target', data: lowData, backgroundColor: '#f43f5e', borderRadius: 4 }
+          ]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12 } } },
+          scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } }
+        }
+      });
+    }
+
+    function renderKeteranganDonutChart() {
+      const canvasDonut = document.getElementById('chartKeteranganDonut');
+      if (!canvasDonut) return;
+
+      let highCount = 0, standarCount = 0, lowCount = 0;
+      filteredDataset.forEach(d => {
+        const ket = (d.keterangan || '').toLowerCase();
+        if (ket.includes('high')) highCount++;
+        else if (ket.includes('low')) lowCount++;
+        else if (ket.includes('standar') || ket.includes('standard')) standarCount++;
+      });
+
+      const ctx = canvasDonut.getContext('2d');
+      if (chartKeteranganDonutInstance) chartKeteranganDonutInstance.destroy();
+
+      chartKeteranganDonutInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['High Target', 'Standar', 'Low Target'],
+          datasets: [{
+            data: [highCount, standarCount, lowCount],
+            backgroundColor: ['#2563eb', '#10b981', '#f43f5e'],
+            borderWidth: 3, borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 12 } } },
+          cutout: '70%'
+        }
+      });
+    }
+
+    function getSampleData() {
+      return {
+        status: 'success',
+        filterOptions: { months: [], products: [], operators: [] },
+        data: [],
+        companyData: {
+          target: 1500000000, realisasi: 68,
+          sales: [ {date: "10/08/26", value: 52914924} ],
+          dailyAvg: [ {date: "10/08/26", value: 76.84} ]
+        }
+      };
+    }
+  </script>
+</body>
+</html>
